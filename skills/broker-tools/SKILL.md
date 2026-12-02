@@ -11,8 +11,8 @@ There are two, with different tool names. Look at the tools you were given and u
 
 | You are | Your tools are named | Skills come from |
 |---------|----------------------|------------------|
-| The Hub assistant, or any MCP client of the broker | `deploy_lot`, `validate_lot`, `add_action`, … — no prefix (see "MCP tools" below) | `load_skill` (Hub) or the MCP resource `coreflux://skills/<name>` |
-| A `DEFINE AGENT` running inside the broker | `broker__read_mqtt`, `broker__create_lot`, … — only the tools its `ADD TOOL` lines grant, plus `agent__<peer>__ask` for each peer in `WITH AGENTS` | `broker__load_skill` (always present) |
+| The Hub assistant, or any MCP client of the broker | `deploy_lot`, `validate_lot`, `add_action`, … — no prefix (see "MCP tools" below) | the `load_skill` tool (`name`, optional `section`); clients that browse can also read the resource `coreflux://skills/<name>` |
+| A `DEFINE AGENT` running inside the broker | `broker__read_mqtt`, `broker__create_lot`, … — only the tools its `ADD TOOL` lines grant, plus `agent__<peer>__ask` for each peer in `WITH AGENTS` | `broker__load_skill` (always present; same `name` and optional `section`) |
 
 There are **no** UI tools on either surface: no `show_approval`, `show_code`, `show_progress`,
 `show_option_list` or `create_artifact`. There is also no `run_python`, `list_topics`,
@@ -29,12 +29,22 @@ approval yourself. Over a plain MCP client there is no approval step: the call r
 The MCP surface can also be narrowed by the operator (`EnableAllTools` false plus an
 `EnabledTools` allowlist), so a tool listed here may be absent. Work with what you were given.
 
+## Loading skills
+
+`load_skill(name)` returns a skill's markdown; `load_skill(name, section="<heading>")` returns
+only the part under that `##` / `###` heading. A skill too long to return whole comes back as
+its heading outline plus the first section: ask again with a `section`. Skills come in two
+sizes: **cards** (`lot-core`, `lot-action`, `lot-model`, …), short enough for any model, and
+**references** (`lot-actions-reference`, `lot-panels-reference`, …), complete but long — load
+those by section. The old names (`lot-actions`, `lot-panels`, …) still load the references.
+
 ---
 
 ## MANDATORY WORKFLOW — MCP / Hub assistant
 
 ```
-1. load_skill("lot-actions")          ← the skill for the kind you are writing (see list below)
+1. load_skill("lot-core"), then load_skill("lot-action")
+                                       ← core rules, then the card for the kind you are writing (see list below)
 2. explore_topics() / list_connectors() / list_entities()
                                        ← know what data flows and what already exists
 3. validate_lot(argument=<the LoT>)    ← every syntax, resolve, compile and lint error at once;
@@ -46,8 +56,8 @@ The MCP surface can also be narrowed by the operator (`EnableAllTools` false plu
 Prefer **deploy_lot** over the per-entity `add_action` / `add_model` / `add_connector` /
 `add_rule` tools. For a new OT or database connector, prefer **provision_data_source** (omit
 `definition` to fetch the template; pass it to deploy and check the connection) after
-loading `lot-connectors`. Panels and themes are not handled by deploy_lot: deploy them with
-`add_panel` / `add_theme`. Things are deployed with `add_thing` (load `lot-things` first).
+loading `lot-connector`. Panels and themes are not handled by deploy_lot: deploy them with
+`add_panel` / `add_theme`. Things are deployed with `add_thing` (load `lot-thing` first).
 
 **One logical change, one deploy.** If a deploy fails and only a syntax fix is needed (same
 names, same intent, same topics, same trigger, same permission scope), fix the source,
@@ -57,7 +67,8 @@ not ask again in chat for a pure syntax fix.
 ## MANDATORY WORKFLOW — DEFINE AGENT
 
 ```
-1. broker__load_skill("lot-actions")         ← read the syntax FIRST
+1. broker__load_skill("lot-core"), then broker__load_skill("lot-action")
+                                              ← read the syntax FIRST
 2. broker__read_lot() / broker__read_mqtt(topic="…/#")
                                               ← read before you write; never replace an
                                                 entity you have not just read
@@ -70,10 +81,10 @@ A DEFINE AGENT has no validate tool and no error-reading tool: `create_lot` retu
 command's result (`success`, `message`, `errors`, `warnings`) — read it, fix, and call again.
 
 Which skill to load before each kind:
-- Action → `lot-actions` · Model → `lot-models` · Route / connector → `lot-connectors`
-  (and `get_connector_template("TYPE")` over MCP) · Rule → `lot-rules` · Panel → `lot-panels`
-  · Theme → `lot-themes` · Agent → `lot-agents` · Python script → `python-scripts`
-- Before explaining or changing a DEFINE THING, or an entity it owns → `lot-things`
+- Action → `lot-action` · Model → `lot-model` · Route / connector → `lot-connector`
+  (and `get_connector_template("TYPE")` over MCP) · Rule → `lot-rule` · Panel → `lot-panel`
+  · Theme → `lot-theme` · Agent → `lot-agent` · Python script → `python-scripts`
+- Before explaining or changing a DEFINE THING, or an entity it owns → `lot-thing`
 - A vendor REST API (Airtable, ServiceNow, SAP, …) → `rest-api-connectors` on the Hub and in
   a DEFINE AGENT. Elsewhere that skill is not available; get the same information from
   `list_connector_templates` (REST API apps carry `connector: true`) and
@@ -194,13 +205,13 @@ topic, run an action (`run_action` / `action_<name>`) that publishes it.
 
 ## DEFINE AGENT tools (`broker__…`)
 
-A DEFINE AGENT sees `broker__load_skill` plus only what `ADD TOOL` grants (see `lot-agents`).
+A DEFINE AGENT sees `broker__load_skill` plus only what `ADD TOOL` grants (see `lot-agent`).
 Every call is checked against the grant's topics or targets and against the broker ACL /
 command permissions, as both whoever started the task and the agent's `DEFAULT_USER`.
 
 | Tool | Parameters | What it does |
 |------|-----------|--------------|
-| broker__load_skill | `name` | Load a skill body (no grant needed) |
+| broker__load_skill | `name`, `section` (optional heading) | Load a skill body, or one section of it (no grant needed) |
 | broker__read_mqtt | `topic` (filter, inside the granted TOPICS), `limit`, `cursor` | Latest payload of every known topic matching the filter. With a wildcard, payloads over 1024 chars are cut to a preview (`payload_truncated`); read the exact topic for the whole payload |
 | broker__write_mqtt | `topic` (concrete, inside the granted TOPICS), `payload`, `retain` (default false) | Publish one message, checked against the Publish ACL (`PublishSys` for `$SYS/…`) |
 | broker__read_lot | `target` (optional: a kind — action, model, route, rule, panel, agent, python, thing — or an exact entity name) | The loaded entity manifest, narrowed to the target |

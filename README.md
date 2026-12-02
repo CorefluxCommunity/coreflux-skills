@@ -9,14 +9,26 @@ GitHub Copilot, Gemini CLI and others — to write **LoT (Language of Things)** 
 | `a2ui-surfaces` | Live chat UIs from broker data with render_surface: A2UI components bound to MQTT topics, limits, MCP Apps hosts |
 | `broker-operations` | Operating a broker over MQTT: commands and replies, `$SYS` topics, triage, users and permissions, projects |
 | `broker-tools` | The broker's MCP tools and the safe validate → deploy workflow |
-| `lot-actions` | Actions: triggers, variables, topic operations, control flow, Python/LLM calls |
-| `lot-agents` | `DEFINE AGENT`: LLM connectors, tool grants, delegation |
-| `lot-connectors` | Connectors: databases, OT (Modbus, S7, OPC UA, …), REST, MQTT bridges, AI |
-| `lot-models` | Models: data schemas, field types, topic bindings, storage, inheritance |
-| `lot-panels` | LoTV panels: components, bindings, events |
-| `lot-rules` | Permission rules: ALLOW/DENY, topic patterns, priorities |
-| `lot-themes` | LoTV themes: design tokens, light/dark modes, variants |
-| `lot-things` | `DEFINE THING`: templates, parameters, references |
+| `lot-action` | Write a DEFINE ACTION: triggers, variables, PUBLISH/KEEP, control flow, callables |
+| `lot-action-expressions` | Action expressions: arithmetic, casts, string/math methods, JSON members, time, random |
+| `lot-action-integrations` | Action integrations: CALL ACTION/PYTHON/MCP/LLM/AGENT, PUBLISH MODEL, ON ERROR, TRY |
+| `lot-actions-reference` | Actions: triggers, variables, topic operations, control flow, Python/LLM calls |
+| `lot-agent` | Write a DEFINE AGENT: LLM connector, clauses, ADD TOOL grants, CALL AGENT |
+| `lot-agents-reference` | `DEFINE AGENT`: LLM connectors, tool grants, delegation |
+| `lot-connector` | Write a DEFINE CONNECTOR: config blocks, events, placeholders, OT tags, templates |
+| `lot-connectors-reference` | Connectors: databases, OT (Modbus, S7, OPC UA, …), REST, MQTT bridges, AI |
+| `lot-core` | Core LoT rules for any DEFINE: layout, braces, topics, top mistakes, validate first |
+| `lot-model` | Write a DEFINE MODEL: fields, topic bindings, triggers, storage, inheritance |
+| `lot-models-reference` | Models: data schemas, field types, topic bindings, storage, inheritance |
+| `lot-panel` | Write a DEFINE PANEL: layout, components, BIND, events, visibility |
+| `lot-panels-reference` | LoTV panels: components, bindings, events |
+| `lot-rule` | Write a DEFINE RULE: ALLOW/DENY, scopes, priorities, topic patterns |
+| `lot-rules-reference` | Permission rules: ALLOW/DENY, topic patterns, priorities |
+| `lot-strings-topics` | Strings and topics in actions: concatenation, ${}, wildcards, TOPIC POSITION |
+| `lot-theme` | Write a DEFINE THEME: design tokens, EXTENDS, light/dark modes, variants |
+| `lot-themes-reference` | LoTV themes: design tokens, light/dark modes, variants |
+| `lot-thing` | Write a DEFINE THING: templates, roots, {{params}}, owned children |
+| `lot-things-reference` | `DEFINE THING`: templates, parameters, references |
 | `python-scripts` | Python scripts the broker runs, and `CALL PYTHON` |
 
 `skills.json` lists them, with the broker version they were exported from (`brokerVersion`).

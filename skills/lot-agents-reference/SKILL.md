@@ -1,5 +1,5 @@
 ---
-name: lot-agents
+name: lot-agents-reference
 description: "How to write a DEFINE AGENT: the TYPE LLM connector it uses, required clauses, ADD TOOL grants scoped to topics or targets, delegation peers, CALL AGENT from actions, and how agents are added, updated and removed."
 ---
 
@@ -172,7 +172,7 @@ user, never as `DEFAULT_USER`; a delegated task runs as whoever started the chai
 
 A panel can chat with an agent, answer its approvals and show its tasks, health and memory with
 five component types: `agent-chat`, `agent-approvals`, `agent-activity`, `agent-status` and
-`agent-memory`. Load `lot-panels` (section "Agent widgets") before writing one. What each needs
+`agent-memory`. Load `lot-panels-reference` (section "Agent widgets") before writing one. What each needs
 from the agent definition:
 
 - `agent-chat` → `WITH INTERACTION_TOPIC`; without it nobody can chat from a panel.
@@ -200,7 +200,7 @@ Viewers see them according to their own agent flags (`AllowedAgentRead`, `Allowe
 - Agents need a Growth or Enterprise license, like `TYPE LLM`, but take no connector slot.
 - Validate before deploying: `-validateLot` checks agent clauses and grants.
 - Inside a `DEFINE THING` an agent is a `WITH AGENT` clause, owned by the Thing and named
-  `<root>_…_<clause>`; load `lot-things` before touching one.
+  `<root>_…_<clause>`; load `lot-thing` before touching one.
 
 ## Common Mistakes
 

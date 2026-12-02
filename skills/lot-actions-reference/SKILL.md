@@ -1,5 +1,5 @@
 ---
-name: lot-actions
+name: lot-actions-reference
 description: "How to write LOT actions: triggers, variables, topic operations, control flow, callable actions, and integrations (Python, MCP, LLM)."
 ---
 
@@ -52,50 +52,53 @@ Always write variable names in SET double-quoted, with WITH between the name and
 The parser also accepts an unquoted name and TO (WITH, TO, AS and IN are the same token),
 but the quoted WITH form is the canonical one — use it everywhere.
 
-### One DEFINE ACTION per broker.add_action call
+### Trigger topics stay literal
 
-broker.add_action accepts exactly ONE DEFINE ACTION block per call. To deploy
-multiple actions, make multiple calls - one per action - and check each call's
-result before the next (a parse or compile failure comes back as success=false
-with the errors) so a syntax failure in action 2 does not hide a problem in
-action 1. Errors raised while an action runs are reported by broker.diagnose
-(its action_errors field). To deploy several actions atomically, use
-broker.deploy_lot instead.
+A trigger topic (`ON TOPIC`, `ON CHANGE`, `ON SUBSCRIBE`, RISING / FALLING, TIMER ON) is a fixed
+pattern. Never build it with `+ {x}` or `${x}`. To react to many devices, put a `+` wildcard in the
+trigger and read the segment with `TOPIC POSITION n` in the body:
 
-WRONG - three DEFINE ACTION blocks bundled into a single call:
 ```
-broker.add_action(argument="
+WRONG:  ON TOPIC "sensors/" + {deviceId} + "/data" DO
+WRONG:  ON TOPIC "sensors/${deviceId}/data" DO
+RIGHT:  ON TOPIC "sensors/+/data" DO
+            SET "deviceId" WITH TOPIC POSITION 2
+            PUBLISH TOPIC "alerts/" + {deviceId} WITH PAYLOAD
+```
+
+### Braces inside a string literal are plain text
+
+`"{x}/status"` publishes to the topic named `{x}/status`. Build strings with `+` or `${…}`:
+
+```
+WRONG:  PUBLISH TOPIC "{prefix}/status" WITH "on"
+RIGHT:  PUBLISH TOPIC {prefix} + "/status" WITH "on"
+RIGHT:  PUBLISH TOPIC "${prefix}/status" WITH "on"
+```
+
+### Write plain LoT, then validate and deploy
+
+Write each action as plain LoT. Call `validate_lot` with it and fix every error it reports, then
+deploy with `deploy_lot` (several DEFINE blocks deploy together, all or nothing). `add_action`
+takes exactly one DEFINE ACTION: for N actions make N calls and check each result before the next.
+Errors raised while an action runs are reported by `diagnose` (its `action_errors` field).
+In a DEFINE AGENT the tools are `broker__create_lot` and friends (see `broker-tools`).
+
+```
 DEFINE ACTION PublishTopicAEvery5Seconds
 ON EVERY 5 SECONDS DO
-    PUBLISH TOPIC \"topica\" WITH \"tick\"
+    PUBLISH TOPIC "topica" WITH "tick"
 
 DEFINE ACTION ForwardTopicAToTopicB
-ON TOPIC \"topica\" DO
-    PUBLISH TOPIC \"topicb\" WITH PAYLOAD
+ON TOPIC "topica" DO
+    PUBLISH TOPIC "topicb" WITH PAYLOAD
 
 DEFINE ACTION CountTopicBEvents
-ON TOPIC \"topicb\" DO
-    SET \"currentCount\" WITH GET TOPIC \"state/topicb/count\" AS INT
-    KEEP TOPIC \"state/topicb/count\" WITH {currentCount} + 1
-    PUBLISH TOPIC \"state/topicb/count/updated\" WITH {currentCount} + 1
-")
+ON TOPIC "topicb" DO
+    SET "currentCount" WITH GET TOPIC "state/topicb/count" AS INT
+    KEEP TOPIC "state/topicb/count" WITH {currentCount} + 1
+    PUBLISH TOPIC "state/topicb/count/updated" WITH {currentCount} + 1
 ```
-
-RIGHT - one broker.add_action call per action, each result checked before the next:
-```
-broker.add_action(argument="DEFINE ACTION PublishTopicAEvery5Seconds\nON EVERY 5 SECONDS DO\n    PUBLISH TOPIC \"topica\" WITH \"tick\"")
-# check the result: success=false carries the parse/compile errors
-
-broker.add_action(argument="DEFINE ACTION ForwardTopicAToTopicB\nON TOPIC \"topica\" DO\n    PUBLISH TOPIC \"topicb\" WITH PAYLOAD")
-# check the result: success=false carries the parse/compile errors
-
-broker.add_action(argument="DEFINE ACTION CountTopicBEvents\nON TOPIC \"topicb\" DO\n    SET \"currentCount\" WITH GET TOPIC \"state/topicb/count\" AS INT\n    KEEP TOPIC \"state/topicb/count\" WITH {currentCount} + 1\n    PUBLISH TOPIC \"state/topicb/count/updated\" WITH {currentCount} + 1")
-# check the result: success=false carries the parse/compile errors
-```
-
-If the user asks for N related actions, that is N separate broker.add_action
-calls - never one combined call, regardless of how tightly coupled the actions
-are.
 
 ---
 
@@ -811,8 +814,15 @@ Both styles work and can be mixed in one expression; `+` stays the default in ex
 `${...}` put one expression with no double quote: a bare name is `{name}`, anything else keeps its
 normal meaning (`${PAYLOAD}`, `${TOPIC POSITION 2}`, `${reading.temp}`). Write `\$` for a literal
 `$` (`\${` keeps `${` as text; a bare `$` needs no escape). Interpolation applies only where a string is an expression (PUBLISH/KEEP TOPIC, WITH, SET,
-GET TOPIC, IF, CALL arguments). Trigger topics, model topics, GET JSON/ENV/SECRET names, TIMESTAMP
-formats, REGEX patterns, REPLACE text, CALL PYTHON/MCP names and `SUM OF TOPIC "filter"` stay literal.
+GET TOPIC, IF, CALL arguments). Model topics, GET JSON/ENV/SECRET names, TIMESTAMP formats, REGEX
+patterns, REPLACE text, CALL PYTHON/MCP names and `SUM OF TOPIC "filter"` stay literal.
+
+**Trigger topics stay literal.** `ON TOPIC`, `ON CHANGE`, `ON SUBSCRIBE` and the other trigger
+patterns never interpolate and never concatenate: no `${x}`, no `+ {x} +`. Use a `+` wildcard in
+the trigger and `TOPIC POSITION n` in the body.
+
+**Braces inside quotes are text.** `"{x}/status"` is the literal text `{x}/status`; only `${x}`
+interpolates inside quotes.
 
 ### RANDOM
 ```
@@ -932,7 +942,7 @@ CALL PYTHON "utils.calculate"
     WITH ({value})
     RETURN AS {result}
 ```
-Format: "scriptName.functionName". Script must be deployed with broker.add_python first.
+Format: "scriptName.functionName". Script must be deployed with add_python first.
 WITH and RETURN AS go on their own indented lines under CALL PYTHON. The one-line form
 `CALL PYTHON "utils.calculate" WITH (...) RETURN AS {result}` is rejected by the parser.
 The same indented layout applies to CALL MCP, CALL LLM and CALL AGENT.
@@ -995,7 +1005,7 @@ JSON reshaping, external library math, or multi-step data processing.
 
 ### Step 1 — Write and deploy the script (once)
 Every script MUST have `# Script Name: <Name>` in the first 10 lines.
-Deploy with `broker.add_python(argument=...)` — the argument is the whole script, header included;
+Deploy with `add_python(argument=...)` — the argument is the whole script, header included;
 the name is read from the header (letters, digits, `_`; must not start with a digit).
 In a project (`.lotnb`), Python cells load after the actions; project loading is covered by `broker-operations`.
 
@@ -1066,11 +1076,11 @@ ON TOPIC "sensors/+/temp" DO
 - Read fields with `{result}.key`. A missing key is LoT NULL. AS INT / DOUBLE / BOOL on it are 0 / false,
   except inside `TRY` or an action with `ON ERROR`, where they raise.
 - PUBLISH … WITH {result} sends that same JSON string.
-- Script must be deployed with `broker.add_python` before calling it
+- Script must be deployed with `add_python` before calling it
 - Imports: modules available without install (no missing-pip warning) include `math`,
   `statistics`, `json`, `datetime`, `collections`, `re`, `csv`, `hashlib`, `base64`, `struct`,
   and other stdlib. The broker does not restrict imports. Third-party packages must be
-  installed with `broker.install_python_package` first; a script whose top-level import is
+  installed with `install_python_package` first; a script whose top-level import is
   missing is rejected by add_python ("Python import failed")
 
 ### Parsing the returned JSON in LOT
@@ -1170,6 +1180,10 @@ RETURN
 | PAYLOAD inside ON EVERY / ON START / ON CONNECT | GET TOPIC "…" AS DOUBLE | Only ON TOPIC / ON CHANGE have a message |
 | CALL MCP "Route" TOOL "search" | CALL MCP "Route.search" (WITH / RETURN AS indented) | There is no TOOL keyword |
 | PUBLISH … WITH PAYLOAD (binary data) | PUBLISH … WITH PAYLOAD AS BYTES | Plain PAYLOAD is decoded as UTF-8 text |
+| PUBLISH TOPIC "{prefix}/status" WITH "on" | PUBLISH TOPIC {prefix} + "/status" WITH "on" (or "${prefix}/status") | Braces inside a string literal are literal text, not a variable |
+| ON TOPIC "sensors/" + {id} + "/data" DO | ON TOPIC "sensors/+/data" DO | Trigger topics are literal patterns: no `+` concatenation |
+| ON TOPIC "sensors/${id}/data" DO | ON TOPIC "sensors/+/data" DO | No `${…}` interpolation in a trigger topic |
+| ON TOPIC "sensors/{id}/data" DO, then using {id} | ON TOPIC "sensors/+/data" DO, then SET "id" WITH TOPIC POSITION 2 | A wildcard segment is read with TOPIC POSITION, never named in the trigger |
 
 ### Trigger indentation - the most common AI mistake
 
@@ -1200,5 +1214,3 @@ ON EVERY 1 SECONDS DO
 
 The same rule applies to every trigger type - `ON TOPIC`, `ON EVERY N <UNIT>`,
 `ON EVERY <DAY> AT`, `ON START`. Callable actions use INPUT lines instead of ON.
-When emitting the definition as a
-JSON string, this means `\nON EVERY ...\n    BODY` - never `\n    ON EVERY ...\n        BODY`.

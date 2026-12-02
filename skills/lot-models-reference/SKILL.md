@@ -1,5 +1,5 @@
 ---
-name: lot-models
+name: lot-models-reference
 description: "How to write LOT models: data schemas, field types, MQTT topic bindings, triggers, behaviors (Default, Keep, Collapsed), storage, and inheritance."
 ---
 
@@ -140,7 +140,7 @@ DEFINE MODEL TankReading COLLAPSED
   no default and no other binding. The message names the field and says to add `WITH <value>` or `WITH TOPIC`.
   A model filled only by `PUBLISH MODEL` is not this case. `PUBLISH MODEL` does not re-read `WITH TOPIC`.
 - A `DEFINE RULE … FOR PublishPayload` with `IF PAYLOAD IS TankReading` checks incoming MQTT
-  payloads against the model (see the lot-rules skill). A binding the client omits stays optional;
+  payloads against the model (see the lot-rule skill). A binding the client omits stays optional;
   a binding key the client sends is type-checked and constraint-checked.
 
 ## Complete Example

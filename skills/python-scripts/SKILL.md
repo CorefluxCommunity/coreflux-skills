@@ -28,7 +28,7 @@ def format_reading(device_id, value, unit):
 
 ## Adding a Python Script
 
-Use `broker.add_python` with the full script code including the `# Script Name:` header
+Use `add_python` with the full script code including the `# Script Name:` header
 as its single argument. The name comes from that header (letters, digits and `_`, not
 starting with a digit; the header match is case-insensitive). If a script with the same name
 exists, it is replaced. The broker imports the script on add: a syntax error or a missing
@@ -36,7 +36,7 @@ import rejects it ("Python import failed") and nothing is registered.
 
 ## Removing a Python Script
 
-Use `broker.remove_python` with just the script name (e.g., "MyUtils").
+Use `remove_python` with just the script name (e.g., "MyUtils").
 
 ## Calling Python from LOT Actions
 
@@ -72,7 +72,7 @@ The broker does not restrict imports. The Python standard library is available, 
 - struct — pack/unpack binary frames
 
 Third-party packages (numpy, requests, …) must be installed first with
-`broker.install_python_package` (pip); list them with `broker.list_python_packages`.
+`install_python_package` (pip); list them with `list_python_packages`.
 
 When the broker runs scripts in the sandboxed runner (COREFLUX_RUNNER_ENABLED), each call
 runs in a fresh process: module-level state does not survive between calls, network egress

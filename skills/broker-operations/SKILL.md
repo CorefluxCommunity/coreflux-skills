@@ -150,12 +150,12 @@ the operations: a bad query, wrong register or node, or missing write rights.
 | `-listUserGroups` | `<user>` |
 
 A group exists once a user is in it; there is no create step. Use groups plus rules for data
-access (`lot-rules`), and the three flags — `AllowedSystemConfiguration`,
+access (`lot-rule`), and the three flags — `AllowedSystemConfiguration`,
 `AllowedUserManagement`, `AllowedLogManagement` — only for administration. A fresh broker has
 one user, `root`, with a default password and `AllowedSystemConfiguration`: change it with
 `-changeUserPassword` before the broker is reachable from a network.
 
-**Who passes the locked built-in gates** (user rules cannot change these; see `lot-rules`):
+**Who passes the locked built-in gates** (user rules cannot change these; see `lot-rule`):
 
 | Gate | Passes |
 |------|--------|

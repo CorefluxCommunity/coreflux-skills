@@ -13,7 +13,7 @@ Nothing is created on the broker.
 
 ## Surface or panel?
 
-| Use a surface (`render_surface`) | Use a panel (`DEFINE PANEL`, skill `lot-panels`) |
+| Use a surface (`render_surface`) | Use a panel (`DEFINE PANEL`, skill `lot-panel`) |
 |---|---|
 | "Show me tank 1 and 2 next to the pump state" | A dashboard operators open every day |
 | Throwaway, belongs to this conversation | Durable, deployed, permissioned, published to `$Visu` |

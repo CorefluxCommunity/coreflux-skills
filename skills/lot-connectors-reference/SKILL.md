@@ -1,5 +1,5 @@
 ---
-name: lot-connectors
+name: lot-connectors-reference
 description: "How to write LOT connectors (routes): database, OT (Modbus, S7, OPC UA, EtherNet/IP, ADS, Allen-Bradley, Fins), REST API, AI (LLM, MCP), MQTT bridge/cluster, Kafka/REST integrations, email, barcode, video, events, mappings, and OT TAG blocks."
 ---
 
@@ -23,7 +23,7 @@ RIGHT:  DEFINE CONNECTOR MyLLM WITH TYPE LLM
 
 ## Shapes by connector family
 
-Not every connector uses the same blocks. Match **WITH TYPE** to the config block and pattern below. Call **`broker.get_connector_template("TYPE")`** for the authoritative template with all available settings for any connector type.
+Not every connector uses the same blocks. Match **WITH TYPE** to the config block and pattern below. Call **`get_connector_template("TYPE")`** for the authoritative template with all available settings for any connector type.
 
 **Vendor REST APIs:** when the user names a SaaS or vendor API (Airtable, ServiceNow, SAP, Salesforce, AWS, Azure, Slack, …), load **`rest-api-connectors`** first. It lists REST API apps — ready-made `TYPE REST_API` connectors — by app code; `load_skill("rest-api-connectors/<APP_CODE>")` returns one with auth, events and topics already written. An app code is never a `WITH TYPE`.
 
@@ -353,7 +353,7 @@ placed by where it stands, so a payload or topic level cannot change the query.
 
 `{env.NAME}` and `{secret.NAME}` are placed as they are. MongoDB and OpenSearch JSON queries place each value as
 one JSON value (quote a placeholder that must stay text: `note: "{payload}"`). Limit who may publish to SOURCE_TOPIC with a rule
-(`lot-rules`) and give the connector's database user only the rights it needs.
+(`lot-rule`) and give the connector's database user only the rights it needs.
 
 **Pool and write concurrency:** optional `SQL_CONFIG` keys `MAX_POOL_SIZE`, `MIN_POOL_SIZE`, `CONNECTION_IDLE_LIFETIME`, `CONNECTION_LIFETIME` wire into the driver pool; omit to keep driver defaults (`MIN_POOL_SIZE` ≤ `MAX_POOL_SIZE`). `WRITE_CONCURRENCY` (alias `MAX_CONCURRENT_WRITES`) caps in-flight MQTT-triggered SQL events; `WRITE_QUEUE_FULL_POLICY` is `block` (default unbounded back-pressure; `WRITE_QUEUE_CAPACITY` ignored), `drop_oldest`, or `drop_newest` (capacity default 1000). A bad INSERT, PostgreSQL `53300`, or pool-exhausted keeps the connector Connected; only transport failures disconnect.
 
@@ -361,7 +361,7 @@ one JSON value (quote a placeholder that must stay text: `note: "{payload}"`). L
 `query_connector` grant run its own read queries (default `"off"`). Add `WITH AGENT_USERNAME` / `WITH AGENT_PASSWORD`
 (or `WITH AGENT_CONNECTION_STRING`) for a read-only login, required on SQLSERVER and CRATEDB and strongly
 recommended everywhere (the broker warns when agents would use the connector's own login), and optionally
-`WITH AGENT_MAX_ROWS 200`. Agent queries are one read statement with no backslash inside quotes (double a quote: `'it''s'`) and no delay calls (`pg_sleep`, `SLEEP`, `WAITFOR`, …). See `lot-agents`.
+`WITH AGENT_MAX_ROWS 200`. Agent queries are one read statement with no backslash inside quotes (double a quote: `'it''s'`) and no delay calls (`pg_sleep`, `SLEEP`, `WAITFOR`, …). See `lot-agent`.
 
 ### MongoDB
 ```
@@ -794,7 +794,7 @@ DEFINE CONNECTOR RemoteMCP WITH TYPE MCP
 
 ### Agents (DEFINE AGENT, not a connector type)
 An agent is its own entity, deployed with `-addAgent`, and runs on a `TYPE LLM` connector. There is no
-`WITH TYPE AGENT` / `AGENT_CONFIG` (removed). Load `lot-agents` before writing one.
+`WITH TYPE AGENT` / `AGENT_CONFIG` (removed). Load `lot-agent` before writing one.
 
 ## STORE IN targets
 
@@ -804,18 +804,18 @@ SQLSERVER/MSSQL, MONGODB, CRATEDB, SNOWFLAKE, OPENSEARCH, FILE_STORAGE and REST_
 
 ## Managing and monitoring connectors
 
-- Deploying a connector that already exists (`broker.add_connector`) updates it in place; `broker.remove_connector` stops it and removes its events and mappings.
+- Deploying a connector that already exists (`add_connector`) updates it in place; `remove_connector` stops it and removes its events and mappings.
 - A `DISABLE true` line inside the `DEFINE CONNECTOR` block keeps the connector defined and listed but never starts it (`-disableConnector` / `-enableConnector` add and remove the line).
 - `$SYS/Coreflux/Routes/<name>` holds the connector's retained LoT definition; `$SYS/Coreflux/Routes/<name>/status` is published periodically (not retained) with its health and connection JSON.
 - MQTT_BRIDGE, FEDERATION, LLM, MCP, VIDEO_INPUT, AUDIO_INPUT and VIDEO_OUTPUT need a Growth or Enterprise license. On a Community broker they are refused, and a saved one is skipped at startup with a warning in the log.
 - BARCODE runs only on Windows; on other platforms the connector is skipped with a warning.
 
 ## Common Mistakes
-- **WRONG:** DEFINE MODEL (or broker.add_model) for a new Modbus/OPC/S7/device point **RIGHT:** **ADD TAG** inside **ADD MAPPING** on the OT connector; deploy full connector with **broker.add_connector**
+- **WRONG:** DEFINE MODEL (or add_model) for a new Modbus/OPC/S7/device point **RIGHT:** **ADD TAG** inside **ADD MAPPING** on the OT connector; deploy full connector with **add_connector**
 - **WRONG:** Using **DESTINATION_TOPIC** on an OT **ADD MAPPING** as the topic where polled tag data appears **RIGHT:** Data is on **SOURCE_TOPIC** / **`<SOURCE_TOPIC>/<tagName>`** (subscribe or read those topics)
 - **WRONG:** **ADD TAG** directly under **DEFINE CONNECTOR** **RIGHT:** every **ADD TAG** sits inside an **ADD MAPPING** (otherwise: "Unexpected token TAG in route components")
 - **WRONG:** MODBUS_SERIAL with **WITH PORT "COM3"** **RIGHT:** **WITH COM_PORT "COM3"**
-- **NEVER use ADD METADATA in connector definitions.** `ADD METADATA` blocks (WITH IMAGE, WITH DESCRIPTION, WITH DOCLINK) appear in connector *templates* returned by `broker.get_connector_template` for documentation purposes only. The LOT parser does **not** support `ADD METADATA` in deployed connectors. Including it in a `DEFINE CONNECTOR` block will cause a parse error. Always strip `ADD METADATA` and everything under it when generating connector LoT from a template.
+- **NEVER use ADD METADATA in connector definitions.** `ADD METADATA` blocks (WITH IMAGE, WITH DESCRIPTION, WITH DOCLINK) appear in connector *templates* returned by `get_connector_template` for documentation purposes only. The LOT parser does **not** support `ADD METADATA` in deployed connectors. Including it in a `DEFINE CONNECTOR` block will cause a parse error. Always strip `ADD METADATA` and everything under it when generating connector LoT from a template.
 - Missing WITH TYPE after the connector name
 - Config block type must match the connector type (e.g., SQL_CONFIG for POSTGRESQL)
 - An event with no SOURCE_TOPIC and no EVERY never runs; a scheduled (EVERY) event without DESTINATION_TOPIC fails to load

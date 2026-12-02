@@ -1,5 +1,5 @@
 {
-  "brokerVersion": "2.22.51-rc.371",
+  "brokerVersion": "2.22.51-rc.371+4ca7c294",
   "skills": [
     {
       "name": "a2ui-surfaces",
@@ -14,35 +14,83 @@
       "description": "Complete reference for the tools you can call on a Coreflux broker: the MCP tool surface the Hub assistant and MCP clients use (validate_lot, deploy_lot, explore_topics, diagnose, provision_data_source and one tool per registry command), the broker__ tools a DEFINE AGENT is granted (read_mqtt, write_mqtt, read_lot, create_lot, execute_routes, execute_actions), Insight vs Agent mode, and the mandatory workflow for deploying LoT safely."
     },
     {
-      "name": "lot-actions",
+      "name": "lot-action",
+      "description": "Writing a DEFINE ACTION - triggers, SET / GET TOPIC / PUBLISH / KEEP, IF / SWITCH / FOR, callable actions with INPUT and RETURN, and the common action mistakes."
+    },
+    {
+      "name": "lot-action-expressions",
+      "description": "Expressions inside a LoT action - arithmetic, AS casts, string and math methods, JSON members, FILTER / REPLACE / TRIM, TIMESTAMP and RANDOM."
+    },
+    {
+      "name": "lot-action-integrations",
+      "description": "Calling out from a LoT action - CALL ACTION, CALL PYTHON, CALL MCP, CALL LLM, CALL AGENT, TRIGGER a connector event, PUBLISH MODEL, ON ERROR and TRY / CATCH."
+    },
+    {
+      "name": "lot-actions-reference",
       "description": "How to write LOT actions: triggers, variables, topic operations, control flow, callable actions, and integrations (Python, MCP, LLM)."
     },
     {
-      "name": "lot-agents",
+      "name": "lot-agent",
+      "description": "Writing a DEFINE AGENT - the TYPE LLM connector it runs on, required clauses, ADD TOOL grants scoped to topics or targets, delegation, and calling it from an action with CALL AGENT."
+    },
+    {
+      "name": "lot-agents-reference",
       "description": "How to write a DEFINE AGENT: the TYPE LLM connector it uses, required clauses, ADD TOOL grants scoped to topics or targets, delegation peers, CALL AGENT from actions, and how agents are added, updated and removed."
     },
     {
-      "name": "lot-connectors",
+      "name": "lot-connector",
+      "description": "Writing a DEFINE CONNECTOR (or DEFINE ROUTE) - the config block per type, ADD EVENT with SOURCE_TOPIC / DESTINATION_TOPIC / QUERY, connector placeholders like {payload.json.x} and {topic.N}, OT ADD MAPPING with ADD TAG, and get_connector_template."
+    },
+    {
+      "name": "lot-connectors-reference",
       "description": "How to write LOT connectors (routes): database, OT (Modbus, S7, OPC UA, EtherNet/IP, ADS, Allen-Bradley, Fins), REST API, AI (LLM, MCP), MQTT bridge/cluster, Kafka/REST integrations, email, barcode, video, events, mappings, and OT TAG blocks."
     },
     {
-      "name": "lot-models",
+      "name": "lot-core",
+      "description": "Core rules for writing any LoT (Language of Things) code - block layout, SET, strings and braces, topics and wildcards, the most common mistakes, and validating before you answer."
+    },
+    {
+      "name": "lot-model",
+      "description": "Writing a DEFINE MODEL - field types, topic bindings and AS TRIGGER, defaults and constraints, COLLAPSED / KEEP behaviours, STORE IN a database, inheritance with FROM, and filling a model from an action with PUBLISH MODEL."
+    },
+    {
+      "name": "lot-models-reference",
       "description": "How to write LOT models: data schemas, field types, MQTT topic bindings, triggers, behaviors (Default, Keep, Collapsed), storage, and inheritance."
     },
     {
-      "name": "lot-panels",
-      "description": "How to write LoTV panel definitions: DEFINE PANEL, ADD COMPONENT, BIND, ON events, WITH VISIBILITY, WITH INTERACT, and the mandatory workflow for deploying panels via broker.add_panel."
+      "name": "lot-panel",
+      "description": "Writing a LoTV DEFINE PANEL dashboard - header and grid layout, choosing components, SET vs BIND, binding topics and JSON fields, ON CLICK / ON CHANGE / ON TOGGLE events, visibility, and deploying with add_panel."
     },
     {
-      "name": "lot-rules",
+      "name": "lot-panels-reference",
+      "description": "How to write LoTV panel definitions: DEFINE PANEL, ADD COMPONENT, BIND, ON events, WITH VISIBILITY, WITH INTERACT, and the mandatory workflow for deploying panels via add_panel."
+    },
+    {
+      "name": "lot-rule",
+      "description": "Writing a DEFINE RULE - ALLOW / DENY on MQTT operations by user, group, client id or topic, priorities, scopes, and topic patterns."
+    },
+    {
+      "name": "lot-rules-reference",
       "description": "How to write LOT permission rules: ALLOW/DENY, topic patterns, user/group conditions, priority-based evaluation, and operation scopes."
     },
     {
-      "name": "lot-themes",
-      "description": "How to write LoTV theme definitions: DEFINE THEME with design tokens (colors, typography, spacing), EXTENDS inheritance, WHEN MODE light/dark, DEFINE THEME_VARIANT for component overrides, and deployment via broker.add_theme."
+      "name": "lot-strings-topics",
+      "description": "Building strings and topics in LoT actions - concatenation, ${} interpolation, where interpolation does not apply, wildcards in triggers, TOPIC POSITION, and building a topic from a wildcard segment."
     },
     {
-      "name": "lot-things",
+      "name": "lot-theme",
+      "description": "Writing a LoTV DEFINE THEME - design tokens for colours, type and spacing, EXTENDS inheritance, WHEN MODE light / dark, DEFINE THEME_VARIANT, and deploying with add_theme."
+    },
+    {
+      "name": "lot-themes-reference",
+      "description": "How to write LoTV theme definitions: DEFINE THEME with design tokens (colors, typography, spacing), EXTENDS inheritance, WHEN MODE light/dark, DEFINE THEME_VARIANT for component overrides, and deployment via add_theme."
+    },
+    {
+      "name": "lot-thing",
+      "description": "Writing or explaining a DEFINE THING - templates and roots, WITH clauses, {{param}} placeholders, expanded child names, and why a Thing-owned entity must be changed through its Thing."
+    },
+    {
+      "name": "lot-things-reference",
       "description": "How DEFINE THING works: templates and roots, WITH clauses, {{param}} placeholders, references, expanded child names, and why a Thing-owned child must be changed through its Thing."
     },
     {

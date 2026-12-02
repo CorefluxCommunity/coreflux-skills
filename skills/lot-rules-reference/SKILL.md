@@ -1,5 +1,5 @@
 ---
-name: lot-rules
+name: lot-rules-reference
 description: "How to write LOT permission rules: ALLOW/DENY, topic patterns, user/group conditions, priority-based evaluation, and operation scopes."
 ---
 
