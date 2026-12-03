@@ -44,7 +44,6 @@ Not every connector uses the same blocks. Match **WITH TYPE** to the config bloc
 | SPARKPLUG_HOST (SYSTEM) | **ADD SPARKPLUG_HOST_CONFIG** + optional command-overlay **ADD METRIC**; no **ADD EVENT** |
 
 A broker runs at most one Sparkplug connector that decodes the `spBv1.0` namespace: one SPARKPLUG_HOST, or one SPARKPLUG_B with MODE DECODE/BOTH. ENCODE-only SPARKPLUG_B connectors may coexist.
-| MQTT_TO_REST | **ADD MQTT_CONFIG** + **ADD REST_API_CONFIG** + **ADD MAPPING** |
 
 **OT device points** (registers, nodes, PLC addresses) belong in **ADD TAG** under **ADD MAPPING** on the OT connector, not in **DEFINE MODEL**.
 
@@ -134,7 +133,6 @@ Non-OT **ADD MAPPING** blocks (e.g. some bridge templates) may still use **WITH 
 | GRPC (STREAMING) | GRPC_CONFIG |
 | SPARKPLUG_B / SPARKPLUG | SPARKPLUG_CONFIG |
 | SPARKPLUG_HOST | SPARKPLUG_HOST_CONFIG |
-| MQTT_TO_REST (REST API) | MQTT_CONFIG + REST_API_CONFIG |
 | EMAIL | SMTP_CONFIG |
 | BARCODE | BARCODE_CONFIG |
 | VIDEO_INPUT | VIDEO_INPUT_CONFIG |
