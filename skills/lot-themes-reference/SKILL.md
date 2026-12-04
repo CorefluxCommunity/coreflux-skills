@@ -1,19 +1,19 @@
 ---
-name: lot-themes
-description: "How to write LoTV theme definitions: DEFINE THEME with design tokens (colors, typography, spacing), EXTENDS inheritance, WHEN MODE light/dark, DEFINE THEME_VARIANT for component overrides, and deployment via broker.add_theme."
+name: lot-themes-reference
+description: "How to write LoTV theme definitions: DEFINE THEME with design tokens (colors, typography, spacing), EXTENDS inheritance, WHEN MODE light/dark, DEFINE THEME_VARIANT for component overrides, and deployment via add_theme."
 ---
 
 # LoTV Theme Authoring — Design Token System
 
-ALWAYS call broker.load_skill("lot-themes") before broker.add_theme.
+ALWAYS call load_skill("lot-theme") before add_theme.
 
 ---
 
 ## Mandatory Workflow
 
 ```
-broker.load_skill("lot-themes")                                       ← load this skill FIRST
-broker.add_theme(<DEFINE THEME source>)                                ← compile + publish themeUpdate JSON
+load_skill("lot-theme")                                       ← load the card FIRST (this reference is for detail)
+add_theme(argument=<DEFINE THEME source>)                                ← compile + publish themeUpdate JSON
 ```
 
 `add_theme` (command `-addTheme`) is a write: it is refused in an insight-mode task.
@@ -138,13 +138,13 @@ DEFINE THEME_VARIANT "button:scada"
 ```
 
 Variants are published to `$SYS/Coreflux/VoT/ThemeVariants/{component}/{variant}`.
-Multiple DEFINE blocks can be sent in a single `broker.add_theme` call.
+Multiple DEFINE blocks can be sent in a single `add_theme` call.
 
 ---
 
 ## What the Broker Publishes
 
-After `broker.add_theme`, the broker publishes to `$SYS/Coreflux/VoT/Themes/{ThemeName}`:
+After `add_theme`, the broker publishes to `$SYS/Coreflux/VoT/Themes/{ThemeName}`:
 
 ```json
 {
@@ -177,12 +177,12 @@ SET FONT_FAMILY WITH 'Inter', sans-serif      ← WRONG: value becomes 'Inter',
 SET FONT_FAMILY WITH "'Inter', sans-serif"    ← RIGHT
 
 -- EXTENDS before parent is deployed
-broker.add_theme("DEFINE THEME \"Child\" EXTENDS \"Parent\" ...")
+add_theme(argument=<DEFINE THEME "Child" EXTENDS "Parent" …>)
 // Parent not yet deployed → the child carries "inherits" but none of the parent's tokens
 // Fix: deploy the parent first, or put its DEFINE THEME block before the child in the same call
 
 -- Deploying without loading the skill
-broker.add_theme(...)                        ← WRONG
-broker.load_skill("lot-themes")
-broker.add_theme(...)                        ← RIGHT
+add_theme(...)                        ← WRONG
+load_skill("lot-theme")
+add_theme(...)                        ← RIGHT
 ```

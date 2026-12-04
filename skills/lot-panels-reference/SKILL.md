@@ -1,11 +1,11 @@
 ---
-name: lot-panels
-description: "How to write LoTV panel definitions: DEFINE PANEL, ADD COMPONENT, BIND, ON events, WITH VISIBILITY, WITH INTERACT, and the mandatory workflow for deploying panels via broker.add_panel."
+name: lot-panels-reference
+description: "How to write LoTV panel definitions: DEFINE PANEL, ADD COMPONENT, BIND, ON events, WITH VISIBILITY, WITH INTERACT, and the mandatory workflow for deploying panels via add_panel."
 ---
 
 # LoTV Panel Authoring — Coreflux Visual Language
 
-ALWAYS call broker.load_skill("lot-panels") before broker.add_panel.
+ALWAYS call load_skill("lot-panel") before add_panel.
 
 ---
 
@@ -53,7 +53,7 @@ DEFINE PANEL "OperationalKpiDashboard"
         BIND VALUE TO TOPIC "kpi/operational/messageCount"
 ```
 
-If a `broker.add_panel` response ever contains a warning like
+If a `add_panel` response ever contains a warning like
 `had mixed panel-level WITH indentation`, your panel is malformed. Re-emit
 it with consistent 4-space indentation.
 
@@ -106,12 +106,12 @@ DEFINE PANEL "OperationalKpiDashboard"
     ADD COMPONENT "TrendChart" WITH TYPE "realtime-chart" ...
 ```
 
-If a `broker.add_panel` response contains a warning like `has N top-level
+If a `add_panel` response contains a warning like `has N top-level
 components but no WITH LAYOUT line; defaulting to 'vertical'`, your panel is
 broken. Re-emit it with `WITH LAYOUT "grid" COLUMNS N` chosen via the table
 above.
 
-**Self-check before calling `broker.add_panel`:** read your own source —
+**Self-check before calling `add_panel`:** read your own source —
 does the line immediately after `DEFINE PANEL`/`WITH TITLE` start with
 `WITH LAYOUT "grid" COLUMNS` (or `WITH LAYOUT "positioned"` for an HMI)?
 If not, re-emit before deploying.
@@ -198,6 +198,63 @@ Do not generate static reused command envelopes or report publish receipts as
 host acceptance. These extensions require a compatible Hub renderer; there is
 no negotiated capability handshake yet.
 
+### Agent widgets
+
+Use these when the user wants people to **talk to, approve for, or watch a `DEFINE AGENT` from
+a dashboard** ("let operators ask the line agent", "show what the agent is waiting on", "agent
+health board"). Load `lot-agent` if you also need to define or change the agent.
+
+Name agents with properties, never `BIND`: the Hub derives every topic from the agent's name.
+`SET AGENT "<name>"` is one agent; `SET AGENTS "A, B"` is several (unset = every agent). Use the
+exact agent name from `-listAgents`.
+
+| Type | Shows | Keys | The agent needs |
+|---|---|---|---|
+| `"agent-chat"` | A chat; the user types or taps a suggestion | `AGENT` (required), `PLACEHOLDER`, `SUGGESTIONS "q1, q2"`, `SESSION "viewer"` (default) or `"fresh"`, `SHOW_STEPS "true"` (adds a closed Reasoning line) | `WITH INTERACTION_TOPIC` |
+| `"agent-approvals"` | Writes waiting on someone's OK, with Approve / Refuse | `AGENTS`, `MINE "true"` (only the viewer's requests) | a tool with `LEVEL "write_confirm"` (the default for writes) |
+| `"agent-activity"` | Live task feed; a row opens the task's tree | `AGENTS`, `VIEW "feed"` or `"tree"`, `LIMIT n` (default 20) | nothing |
+| `"agent-status"` | Status, reason, last-hour runs, errors, p95, cost | `AGENTS`, `LAYOUT "rows"` or `"cards"` | nothing |
+| `"agent-memory"` | What it remembers | `STORE "shared:<s>"`, or `AGENT` (its own store), `LIMIT n` (default 50) | `WITH LONG_TERM_MEMORY` |
+
+All five take `TITLE` and `CHROME`; none take `BIND`, `ON` events or `WITH INTERACT`.
+
+```
+DEFINE PANEL GateOps
+    WITH TITLE "Gate operations"
+    WITH LAYOUT "grid"
+    WITH COLUMNS 12
+    ADD COMPONENT "Ask" WITH TYPE "agent-chat" AT COLUMN 1 ROW 1 SPAN 6 COLUMNS SPAN 6 ROWS
+        SET AGENT "GateOpsAgent"
+        SET TITLE "Ask gate operations"
+        SET SUGGESTIONS "Which gates have faults?, Summarise the last shift"
+    ADD COMPONENT "Waiting" WITH TYPE "agent-approvals" AT COLUMN 7 ROW 1 SPAN 6 COLUMNS SPAN 4 ROWS
+        SET AGENTS "GateOpsAgent"
+        SET TITLE "Waiting for you"
+    ADD COMPONENT "Health" WITH TYPE "agent-status" AT COLUMN 7 ROW 5 SPAN 6 COLUMNS SPAN 2 ROWS
+        SET AGENTS "GateOpsAgent"
+    ADD COMPONENT "Feed" WITH TYPE "agent-activity" AT COLUMN 1 ROW 7 SPAN 6 COLUMNS SPAN 5 ROWS
+        SET AGENTS "GateOpsAgent"
+        SET LIMIT 10
+    ADD COMPONENT "Memory" WITH TYPE "agent-memory" AT COLUMN 7 ROW 7 SPAN 6 COLUMNS SPAN 5 ROWS
+        SET AGENT "GateOpsAgent"
+```
+
+Sizes that read well on a 12-column grid: chat 6×6, approvals 6×4, activity 6×5, status 6×3,
+memory 6×5. Agent widgets can sit on the same panel as gauges and charts; a panel of only agent
+widgets is fine and is the one exception to Rule 1's "at least one gauge/chart".
+
+**Who sees what is the viewer's agent permission, not the panel.** Tell the user which flag their
+viewers need: chat needs a rule letting them publish on the agent's interaction topic (steps
+need `AllowedAgentRead`); activity, status and the memory feed need `AllowedAgentRead`;
+approvals need `AllowedAgentApproval`; the full memory table needs `AllowedAgentManagement`.
+A viewer without the flag sees a locked notice. `WITH INTERACT` does not restrict these widgets.
+
+- **WRONG:** `BIND VALUE TO TOPIC "$SYS/Coreflux/Agents/GateOpsAgent/status"` on a `value` **RIGHT:** `WITH TYPE "agent-status"` + `SET AGENTS "GateOpsAgent"`
+- **WRONG:** a `text-field` + `button` publishing to `…/ask` to fake a chat **RIGHT:** `WITH TYPE "agent-chat"` + `SET AGENT`
+- **WRONG:** `agent-chat` for an agent without `INTERACTION_TOPIC` (it shows "This agent can't chat") **RIGHT:** add `WITH INTERACTION_TOPIC` to the agent first
+- **WRONG:** `agent-memory` with neither `STORE` nor an `AGENT` that has `LONG_TERM_MEMORY` **RIGHT:** one of the two
+- **WRONG:** `SET AGENTS "GateOpsAgent; Planner"` **RIGHT:** comma-separated, `"GateOpsAgent, Planner"`
+
 ### Rule 2 — TIME-SERIES FIRST
 
 Any time-based data uses a chart (`realtime-chart` for live scalars, `chart`
@@ -223,7 +280,7 @@ forms-only → 2) — never emit a panel without `WITH LAYOUT "grid" COLUMNS N`.
 clauses. Every *property* of a component goes on its own indented `SET` line.
 Every *data source* goes on its own indented `BIND` line. The broker parser
 now emits a warning on `$SYS/Coreflux/Command/Output` every time you get this
-wrong, and `broker.add_panel` returns those warnings in its response — **read
+wrong, and `add_panel` returns those warnings in its response — **read
 the warnings and re-emit the panel in canonical form**.
 
 **`WITH` is allowed only for (component header):** `TYPE`, `ID`, `COLUMN_SPAN`,
@@ -292,7 +349,7 @@ ADD COMPONENT "MessageCountTrend" TYPE "realtime-chart"
         SET UNIT "msg"
 ```
 
-**Pre-deploy self-check — run this on your source BEFORE calling `broker.add_panel`:**
+**Pre-deploy self-check — run this on your source BEFORE calling `add_panel`:**
 
 1. Does every numeric gauge use `SET RANGE FROM x TO y`? (Reject **any**
    `WITH RANGE` form — including the quoted `WITH RANGE "min,max"` trap
@@ -316,7 +373,7 @@ ADD COMPONENT "MessageCountTrend" TYPE "realtime-chart"
    `SET SERIES_LABEL`? (Reject `WITH SERIES` and `BIND SERIES`.)
 6. Do units / decimals / placeholders / chart axes / map zoom-and-center
    properties use indented `SET`? (Reject them under `WITH`.)
-7. After deploy, read the `broker.add_panel` response — if it includes
+7. After deploy, read the `add_panel` response — if it includes
    warnings about non-canonical forms, rewrite the panel and redeploy. Do
    not tell the user the dashboard is live while warnings remain.
 8. Does every `ON CLICK` / `ON CHANGE` / `ON TOGGLE` line include `DO` before
@@ -608,12 +665,12 @@ DEFINE PANEL "INJ001Setpoints"
 - Every section panel MUST have a "← Back" button with NAVIGATE BACK
 - Use NAVIGATE TO PANEL (not links or URLs) — the Hub manages the navigation stack
 - The broker auto-splits multi-panel source at DEFINE PANEL boundaries
-- Deploy all panels in ONE broker.add_panel call (all source joined — broker handles splitting)
+- Deploy all panels in ONE add_panel call (all source joined — broker handles splitting)
 - Bake `WITH STATE PUBLISHED` into every `DEFINE PANEL` header so each section
-  goes live on the first deploy. Do NOT chain `broker.update_visu_state` calls
-  after `broker.add_panel` — they are unnecessary when the header already
+  goes live on the first deploy. Do NOT chain `update_visu_state` calls
+  after `add_panel` — they are unnecessary when the header already
   declares the desired state.
-- The broker.add_panel response will confirm which panel names were deployed
+- The add_panel response will confirm which panel names were deployed
 
 **NEVER make a single flat grid when the user has 3+ named sections.**
 "Sections" in a flat grid means operators must scroll endlessly.
@@ -658,6 +715,10 @@ LIVE TRACKING — anything with a position (vehicles, vessels, people, drones,
   History trail: BIND TRACE TO TOPIC "thing/gps" (polyline from trace buffer)
   The pattern is always the same regardless of WHAT is being tracked.
 
+AN AGENT'S WORK (ask it, approve what it waits on, watch it, its health or memory)
+  → WITH TYPE "agent-chat" / "agent-approvals" / "agent-activity" / "agent-status" / "agent-memory"
+  Named by SET AGENT / SET AGENTS, never BIND. See "Agent widgets" above.
+
 CUSTOM INDUSTRIAL DIAGRAM (tank, pipe, HVAC schematic, machine layout)
   → WITH TYPE "svg"   using SET INLINE + BIND TEXT/CSS/ELEMENT
   ONLY use this when no built-in component can represent the visual.
@@ -684,7 +745,7 @@ Ask these questions in order. Stop at the first YES that applies:
   5. Are you confident the SVG will render correctly on the first attempt?
      NO  → do NOT generate SVG yet. Ask the user to confirm the exact shapes needed.
 
-  ALL YES → call broker.load_skill("draw-svg-visu") and proceed.
+  ALL YES → call load_skill("draw-svg-visu") and proceed.
 
 ### Quick reference — components
 
@@ -711,6 +772,11 @@ Ask these questions in order. Stop at the first YES that applies:
   "show a switch to turn on light"     WITH TYPE "switch" + ON TOGGLE DO PUBLISH ... WITH STATE (only if user explicitly asked; NEVER auto-add next to an indicator)
   "navigate between screens"           WITH TYPE "button" + ON CLICK DO NAVIGATE
   "button that asks an agent"          WITH TYPE "button" + SET AWAIT "AnswerText" (+ "text" with SET MARKDOWN true)
+  "let operators chat with the agent"  WITH TYPE "agent-chat" + SET AGENT "<name>"
+  "show what the agent waits on"       WITH TYPE "agent-approvals" (+ SET AGENTS)
+  "what are the agents doing"          WITH TYPE "agent-activity"
+  "agent health / usage board"         WITH TYPE "agent-status"
+  "what the agent remembers"           WITH TYPE "agent-memory" + SET AGENT or SET STORE
 
 ### Quick reference — layout and navigation
 
@@ -742,7 +808,7 @@ the read tools (reading topics, reading LoT such as the panel source) run in
 Insight mode. In Insight mode, show the panel source and say what you would
 deploy instead of trying.
 
-In Agent mode, call `broker.add_panel` directly. The deploy response is the
+In Agent mode, call `add_panel` directly. The deploy response is the
 confirmation. Do NOT respond with phrases like "the panel source is ready for
 deployment" when you are in Agent mode and allowed to deploy.
 
@@ -751,22 +817,22 @@ deployment" when you are in Agent mode and allowed to deploy.
 ## Mandatory Workflow
 
 ```
-broker.load_skill("lot-panels")                    ← load this skill FIRST
+load_skill("lot-panel")                    ← load the card FIRST (this reference is for detail)
 explore_topics(filter="factory/")                  ← discover topics (MCP; DEFINE AGENT: broker__read_mqtt(topic="factory/#"))
 explore_topics(filter="sensor/readings", response_format="detailed")  ← INSPECT PAYLOAD before binding
                                                      ← is it a number? JSON object? JSON array?
                                                      ← determines whether to use JSON_PATH
-broker.get_panel_code(name="X")                    ← retrieve existing panel source (if updating)
-broker.add_panel(definition=...)                    ← deploy directly — publishes to $Visu
-                                                     ← NO broker.show_approval beforehand —
+get_panel_code(panelName="X")                    ← retrieve existing panel source (if updating)
+add_panel(argument=<DEFINE PANEL source>)                    ← deploy directly — publishes to $Visu
+                                                     ← NO show_approval beforehand —
                                                        the deploy response IS the confirmation;
                                                        show_approval is also blocked in Insight mode
-broker.refresh_visu()                                ← if Hub can't see panel after deploy
+refresh_visu()                                ← if Hub can't see panel after deploy
 ```
 
 > **No approval card for panels.** Bake `WITH STATE PUBLISHED` into every
 > `DEFINE PANEL` header so the panel goes live on the first deploy and you
-> never need `broker.update_panel_state` (which is Agent-mode only).
+> never need `update_visu_state` (which is Agent-mode only).
 
 > **Inspect every topic payload before binding.** JSON objects need `WITH JSON_PATH "field"`.
 > JSON arrays need `WITH JSON_PATH "0.field"` for first element, or `BIND DATA` for charts/tables.
@@ -803,7 +869,7 @@ DEFINE PANEL "PanelName"
 | `WITH SHARE TO GROUP "g"` | When SHARED | One line per group |
 | `WITH SHARE TO USER "u"` | When SHARED | One line per user |
 | `WITH STATE PUBLISHED` | Yes (to be visible) | DRAFT / PUBLISHED / ARCHIVED |
-| `WITH THEME "light" \| "dark"` | No | Built-in Hub palette (`light` or `dark` only — not a deployed VoT theme name; use `DEFINE THEME` + `broker.add_theme` for custom design tokens) |
+| `WITH THEME "light" \| "dark"` | No | Built-in Hub palette (`light` or `dark` only — not a deployed VoT theme name; use `DEFINE THEME` + `add_theme` for custom design tokens) |
 
 > NEVER combine `WITH VISIBILITY PRIVATE` with `WITH SHARE TO` — PRIVATE means no sharing.
 
@@ -829,7 +895,8 @@ a FALLBACK and is forbidden for numeric scalars (use `gauge` instead).
 | `"text-field"` | Free-text or numeric setpoint entry | Publishes on change |
 | `"text"` | Static or bound text strings | **Use this, NOT `"label"`** |
 | `"card"` | Layout container — groups child components | — |
-| `"value"` | **FALLBACK ONLY** — non-numeric counters or status strings where `text` is wrong | ❌ HARD BAN: never use for numeric scalars (use `gauge`) — every panel must contain at least one `gauge`/`chart`/`realtime-chart`/`indicator`/`map`/`svg` |
+| `"agent-chat"`, `"agent-approvals"`, `"agent-activity"`, `"agent-status"`, `"agent-memory"` | A `DEFINE AGENT`'s chat, approvals, tasks, health, memory | `SET AGENT` / `SET AGENTS`, never `BIND`; see "Agent widgets" |
+| `"value"` | **FALLBACK ONLY** — non-numeric counters or status strings where `text` is wrong | ❌ HARD BAN: never use for numeric scalars (use `gauge`) — every panel must contain at least one `gauge`/`chart`/`realtime-chart`/`indicator`/`map`/`svg` (or agent widget) |
 
 > ❌ NEVER use `WITH TYPE "label"` — there is no `label` renderer. The parser rewrites it to `"text"` and warns.  
 > ✅ Use `WITH TYPE "text"` for all text display (static labels, bound strings, timestamps).
@@ -1976,32 +2043,32 @@ ON MARKER_CLICK DO
     NAVIGATE TO PANEL "Detail" WITH "id" = VALUE                  ← CORRECT
 
 -- ❌ Deploying without loading the skill
-broker.add_panel(...)          ← WRONG: always load skill first
-broker.load_skill("lot-panels")
-broker.add_panel(...)          ← RIGHT
+add_panel(...)          ← WRONG: always load skill first
+load_skill("lot-panel")
+add_panel(...)          ← RIGHT
 ```
 
 ---
 
 ## Updating an Existing Panel
 
-Call `broker.add_panel` with the same panel name — it performs an upsert:
+Call `add_panel` with the same panel name — it performs an upsert:
 the old panel is retracted from `$Visu` and the new version is compiled and published.
 This works in BOTH Agent and Insight mode.
 
 To change only the lifecycle state without redeploying the source (Agent mode only):
 ```
-broker.update_visu_state("Zone1Dashboard ARCHIVED")
-broker.update_visu_state("Zone1Dashboard PUBLISHED")
+update_visu_state("Zone1Dashboard ARCHIVED")
+update_visu_state("Zone1Dashboard PUBLISHED")
 ```
 
 > The tool is `update_visu_state` (command `-updateVisuState`); its one argument
 > is `"<panelName> <DRAFT|PUBLISHED|ARCHIVED>"`. There is no `update_panel_state`.
 > Any other state word becomes DRAFT. You can also redeploy via
-> `broker.add_panel` with the desired `WITH STATE` value in the header.
+> `add_panel` with the desired `WITH STATE` value in the header.
 
 To retrieve the source code of an existing panel (e.g. before modifying it):
 ```
-broker.get_panel_code(name="Zone1Dashboard")
+get_panel_code(panelName="Zone1Dashboard")
 ```
 Returns the full LoTV DEFINE PANEL source text. Available in both Agent and Insight mode.
