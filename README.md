@@ -66,6 +66,7 @@ To match a specific broker release, use the tag with that version, e.g.
 `npx skills add CorefluxCommunity/coreflux-skills#2.22.1`. For the upcoming release, use the `dev`
 branch: `npx skills add CorefluxCommunity/coreflux-skills#dev`.
 
+<!--
 ## Do not edit this repository by hand
 
 These files are generated. The source of truth is the Coreflux broker, which ships the same skills
@@ -75,6 +76,7 @@ broker's main branch and every release candidate, and to `main` on every GA rele
 please report problems as an issue instead.
 
 `python3 scripts/validate.py` checks the frontmatter of every skill; CI runs it on every push.
+-->
 
 ## License
 
