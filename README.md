@@ -4,6 +4,10 @@
 GitHub Copilot, Gemini CLI and others — to write **LoT (Language of Things)** and to work with the
 [Coreflux MQTT broker](https://coreflux.org).
 
+> These are the skills of Broker 2.x. The skills of **Coreflux MQTT Broker 3** are on the `v3`
+> branch: `npx skills add CorefluxCommunity/coreflux-skills#v3`. LoT differs between 2.x and 3:
+> install the skills of the broker you write for.
+
 | Skill | Use it for |
 |-------|------------|
 | `a2ui-surfaces` | Live chat UIs from broker data with render_surface: A2UI components bound to MQTT topics, limits, MCP Apps hosts |
