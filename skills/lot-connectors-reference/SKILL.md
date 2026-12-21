@@ -278,8 +278,8 @@ DEFINE CONNECTOR ShiftArchive WITH TYPE FILE_STORAGE
 `run_connector` with `target` `ShiftArchive.ReadLine` and `source_topic` `archive/query/line1` reads
 `line1.json` and returns its rows as published on `archive/result/line1`. For an ad-hoc read-only SQL
 statement on a database connector that sets `AGENT_QUERIES`, use **`query_connector`** instead (the
-agent `connector_query` tool). Inside a DEFINE AGENT the grants are `connector_run` (fires the event,
-no result) and `connector_query`.
+agent `connector_query` tool). Inside a DEFINE AGENT the grants are `connector_run` (runs the event,
+awaits its outcome and any `DESTINATION_TOPIC` result) and `connector_query`.
 
 ## Mappings (scheduled / periodic polling)
 

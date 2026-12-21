@@ -83,7 +83,8 @@ ON TOPIC "sensors/+/temp" DO
 ## Before you answer
 
 Call `validate_lot` with the complete LoT. Fix every error it lists and call it again until it
-says `"valid": true`. Only then show the code or deploy it with `deploy_lot`. A DEFINE AGENT has
-no validate tool: read the `broker__create_lot` result and fix what it reports.
+says `"valid": true`. Only then show the code or deploy it with `deploy_lot`. Inside a DEFINE
+AGENT there is no `validate_lot`: deploy with `broker__create_lot`, then fix every error and
+warning its result lists and call it again.
 
 Next: `lot-strings-topics`, then the card for your kind (`lot-action`, `lot-model`, `lot-rule`, `lot-connector`, `lot-panel`, `lot-thing`, `lot-agent`, `lot-theme`) · Full reference: `lot-actions-reference`

@@ -77,8 +77,10 @@ not ask again in chat for a pure syntax fix.
 4. broker__read_lot(target=<name>)            ← confirm it is loaded
 ```
 
-A DEFINE AGENT has no validate tool and no error-reading tool: `create_lot` returns the add
-command's result (`success`, `message`, `errors`, `warnings`) — read it, fix, and call again.
+A DEFINE AGENT has no `validate_lot` or `deploy_lot` and no error-reading tool: `create_lot`
+returns the add command's result (`success`, `message`, `errors`, `warnings`), with the
+`validate_lot` lint warnings for the block (such as LOT4011, `"a/{x}/b"` written for
+`"a/${x}/b"`) in `warnings`. Read it, fix every error and warning, and call again.
 
 Which skill to load before each kind:
 - Action → `lot-action` · Model → `lot-model` · Route / connector → `lot-connector`
@@ -214,9 +216,9 @@ command permissions, as both whoever started the task and the agent's `DEFAULT_U
 | broker__load_skill | `name`, `section` (optional heading) | Load a skill body, or one section of it (no grant needed) |
 | broker__read_mqtt | `topic` (filter, inside the granted TOPICS), `limit`, `cursor` | Latest payload of every known topic matching the filter. With a wildcard, payloads over 1024 chars are cut to a preview (`payload_truncated`); read the exact topic for the whole payload |
 | broker__write_mqtt | `topic` (concrete, inside the granted TOPICS), `payload`, `retain` (default false) | Publish one message, checked against the Publish ACL (`PublishSys` for `$SYS/…`) |
-| broker__read_lot | `target` (optional: a kind — action, model, route, rule, panel, agent, python, thing — or an exact entity name) | The loaded entity manifest, narrowed to the target |
-| broker__create_lot | `target` (action, model, route, rule or panel — as granted), `lot` (one DEFINE block) | Create or replace one entity through its add command |
-| broker__execute_routes | `target` (`<route>.<event>`), `parameters` (optional JSON object) | Trigger one connector event |
+| broker__read_lot | `target` (optional: a kind — action, model, route, rule, panel, agent, python, thing — or an exact entity name), `name` (optional: exact entity name when `target` is a kind) | The loaded entity manifest, narrowed to the target; includes redacted LoT `source` when narrowed to a named entity |
+| broker__create_lot | `target` (action, model, route or connector, rule, panel, agent or skill — as granted; `connector` is `route`), `lot` (one DEFINE block) | Create or replace one entity through its add command |
+| broker__execute_routes | `target` (`<route>.<event>`), `parameters` (optional JSON object), `source_topic` (only for an event whose SOURCE_TOPIC has a wildcard), `wait_ms` (optional timeout ms, default 5000, max 30000) | Run one connector event, await its outcome (success, failure with error, or timeout), and return any `DESTINATION_TOPIC` result |
 | broker__execute_actions | `target` (action name), `arguments` (optional JSON) | Run one granted action (`-runAction`) |
 | mcp__<Conn>__<tool> | the MCP tool's own input schema | Call one tool of an MCP connector granted by `ADD TOOL "mcp"`; the result is the MCP tool result (`content`, `structuredContent`, `isError`) |
 | agent__<peer>__ask | `question` | Delegate a task to a peer agent |

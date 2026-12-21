@@ -229,7 +229,7 @@ loads later) are resolved once loading ends; anything still stuck shows in `-get
 | `-addProject <file.zip \| zip64:<base64>> [name] [load]` | Extracts; `load` loads it at once |
 | `-loadProject <name>` | Replaces the previous project's entities and is remembered across restarts. Reply `data`: `project`, `entities[]` (`type`, `name`, `origin`), `counts`, `load`. Entities that failed are in `warnings[]` |
 | `-unloadProject` | Removes the project's entities and clears the remembered project |
-| `-listEntities` | Every entity with `origin`: `{kind:"adhoc"}` or `{kind:"project", project, file, cell}` |
+| `-listEntities` | Every entity with `origin`: `{kind:"adhoc"}`, `{kind:"project", project, file, cell}`, or `{kind:"thing", thing, chain, clause}` (plus project fields when the Thing belongs to a project) |
 | `-getProject <name>` | Publishes `zip64:<base64>` on `Projects/<name>/download` |
 | `-listProjects`, `-removeProject`, `-duplicateProject <src> <new>`, `-projectCheckout <name> <ref>`, `-projectPull`, `-projectPush`, `-projectStatus`, `-projectManifest` | Git-backed project management |
 | `-validateLotnb <json>` / `-validateLotnb --project <name>` | Validate without deploying |

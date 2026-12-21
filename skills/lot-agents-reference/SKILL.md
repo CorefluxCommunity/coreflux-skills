@@ -90,7 +90,7 @@ Nothing is granted by default. Each grant names one tool and its scope:
 | `mqtt_read` | `WITH TOPICS "a/#, b/+"` (required) | read |
 | `mqtt_write` | `WITH TOPICS` (required) | `WITH LEVEL "write"` |
 | `lot_read` | `WITH TARGET "<kind or name>"` (optional) — kinds: action, model, route, rule, panel, agent, python, thing | read |
-| `lot_write` | `WITH TARGET "action, rule"` — kinds: action, model, route, rule, panel, skill, agent | `write_confirm` (default) or `"write"` |
+| `lot_write` | `WITH TARGET "action, rule"` — kinds: action, model, route (or `connector`, the same kind), rule, panel, skill, agent | `write_confirm` (default) or `"write"` |
 | `connector_run` | `WITH TARGET "<connector>"` or `"<connector>.<event>"` (required) | `write_confirm` (default) or `"write"` |
 | `action_run` | `WITH TARGET "<action>"` (required) | `write_confirm` (default) or `"write"` |
 | `connector_query` | `WITH TARGET "<connector>"` (required); the connector needs `WITH AGENT_QUERIES "read"` | read |
